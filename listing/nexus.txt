@@ -22,7 +22,7 @@ You built the whole world, but you never get to live in it. This mod gives you a
 [size=5][b]Requirements[/b][/size]
 [list]
 [*]MMORPG Tycoon 2 game build 26719430 on Steam (Windows x64)[/*]
-[*][url=https://www.nexusmods.com/mmorpgtycoon2/mods/25]MT2 Mod Framework[/url] 0.9.0 or newer[/*]
+[*][url=https://www.nexusmods.com/mmorpgtycoon2/mods/25]MT2 Mod Framework[/url] 0.9.1 or newer[/*]
 [/list]
 
 [size=5][b]Installation[/b][/size]

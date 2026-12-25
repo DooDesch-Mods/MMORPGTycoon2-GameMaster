@@ -38,7 +38,7 @@ The four buttons above the bar change how it plays:
 
 ## Install
 
-Requires Windows x64, MMORPG Tycoon 2 build 26719430 on Steam and [MT2 Mod Framework](https://www.nexusmods.com/mmorpgtycoon2/mods/25) 0.9.0 or later.
+Requires Windows x64, MMORPG Tycoon 2 build 26719430 on Steam and [MT2 Mod Framework](https://www.nexusmods.com/mmorpgtycoon2/mods/25) 0.9.1 or later.
 
 1. Install MT2 Mod Framework.
 2. Install the Game Master ZIP with the [Vortex extension](https://www.nexusmods.com/site/mods/2465), or put the folder `doodesch.gamemaster` into `mods` in your Framework profile.
