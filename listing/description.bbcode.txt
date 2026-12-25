@@ -1,7 +1,3 @@
-=== SUMMARY ===
-Your own Game Master character in your world. Send it around, let it fight and quest, or play it yourself. Needs MT2 Mod Framework.
-
-=== DESCRIPTION ===
 [size=6][b]MT2 Game Master[/b][/size]
 You built the whole world, but you never get to live in it. This mod gives you a character of your own, with a GM badge beside its name.
 
