@@ -4,8 +4,6 @@ Your own character in your MMORPG Tycoon 2 world. Send it around from above, let
 
 > 🛟 **Need help or found a bug?** Get support at [support.doodesch.de/mmorpgtycoon2-gamemaster](https://support.doodesch.de/mmorpgtycoon2-gamemaster).
 
-![MT2 Game Master - Your own character in your MMORPG Tycoon 2 world](assets/brand/banner.png)
-
 [GitHub releases](https://github.com/DooDesch-Mods/MMORPGTycoon2-GameMaster/releases)
 
 ## How to play
@@ -32,7 +30,7 @@ The four buttons above the bar change how it plays:
 - It is a real character of the game. It starts at level 1, gains levels, needs rest and can die. After a respawn it goes on with its quests.
 - If something attacks it, it defends itself and then goes on with your order.
 - It never joins a group.
-- A golden GM badge and its name float above it all the time.
+- A GM badge and its name float above it all the time.
 - Visitors within 25 units stop cheating and stay polite for a while.
 - It counts as one of your subscribers. It never cancels and has no closing time.
 
@@ -72,7 +70,7 @@ ctest --test-dir build -C Release
 python tools/package_mod.py
 ```
 
-`tools/draw_pictures.py` draws the badge, the button pictures and the banner. It needs Pillow.
+`tools/draw_badge.py` draws the badge. It needs Pillow. The buttons use icons of the game.
 
 ## License
 

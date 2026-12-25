@@ -15,12 +15,9 @@ target_compile_definitions(MT2GameMaster PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX GA
 target_compile_options(MT2GameMaster PRIVATE /W4 /WX /wd4324 /utf-8)
 target_link_libraries(MT2GameMaster PRIVATE bcrypt)
 set_target_properties(MT2GameMaster PROPERTIES RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/package/doodesch.gamemaster>")
-file(GLOB PICTURES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/*.png")
 add_custom_command(TARGET MT2GameMaster POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/mod.json" "$<TARGET_FILE_DIR:MT2GameMaster>/mod.json"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/data" "$<TARGET_FILE_DIR:MT2GameMaster>/data"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:MT2GameMaster>/assets"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${PICTURES} "$<TARGET_FILE_DIR:MT2GameMaster>/assets")
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/data" "$<TARGET_FILE_DIR:MT2GameMaster>/data")
 
 enable_testing()
 add_executable(order_tests tests/order_tests.cpp)

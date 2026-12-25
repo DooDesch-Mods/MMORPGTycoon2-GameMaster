@@ -28,6 +28,7 @@ constexpr const char* tool_id = "gamemaster";
 constexpr const char* badge_name = "badge-gamemaster";
 constexpr float pick_radius = 5, search_radius = 20, next_prey = 60, above_name = 3.4f;
 constexpr float behave_seconds = 30;
+constexpr float badge_size = 0.7f;  // as large as the badge of Twitch viewers
 constexpr uint64_t check_interval = 250, watch_interval = 1000, login_interval = 5000, party_pause = 5000, shout_interval = 30000;
 
 const MT2FW_Host* host = nullptr;
@@ -476,7 +477,7 @@ void show_badge() {
         if (!game_files<int (*)(const char*)>("PHYSFS_exists")("materials/badge-gamemaster.mat")) throw std::runtime_error("Missing file materials/badge-gamemaster.mat");
         void* const kinds = call<void*>(game::badge_kinds);
         const game::String name(badge_name);
-        if (badge_kind < 0) badge_kind = call<int>(game::make_badge_kind, &name, 2.0f, 1.0f);
+        if (badge_kind < 0) badge_kind = call<int>(game::make_badge_kind, &name, badge_size, badge_size);
         badge = call<void*>(game::make_badge, at<void*>(kinds, game::badge_instances), badge_kind, call<void*>(game::scene_of, at<void*>(toon, game::shard)), 0);
         call<void>(game::update_label, toon);
         log("info", "The GM badge is shown");
@@ -630,17 +631,18 @@ void MT2FW_CALL on_tool(void*, const char* data, size_t length) {
 }
 void add_tool() {
     Json choices = Json::array();
-    const auto add = [&](const char* id, const char* english, const char* german) {
-        choices.push_back({{"id", id}, {"name", {{"english", english}, {"german", german}}}, {"icon", std::string("assets/") + id + ".png"}});
+    const auto add = [&](const char* id, const char* english, const char* german, const char* icon) {
+        choices.push_back({{"id", id}, {"name", {{"english", english}, {"german", german}}}, {"icon", icon}});
     };
-    add("send", "Send", "Schicken");
-    add("play", "Play", "Spielen");
-    add("free", "Free", "Frei");
-    add("leave", "Log out", "Abmelden");
+    // The icons of the game itself, "Play" with the one of its own tool Control.
+    add("send", "Send", "Schicken", "icon-path");
+    add("play", "Play", "Spielen", "icon-mindcontrol");
+    add("free", "Free", "Frei", "icon-player_thoughts");
+    add("leave", "Log out", "Abmelden", "icon-exit");
     request("tools.add", {{"id", tool_id}, {"name", "Game Master"},
                           {"description", {{"english", "Your own character in this world. Click the ground to send it there, a monster to attack it or a quest giver to do its quests."},
                                            {"german", "Dein eigener Charakter in dieser Welt. Klicke auf den Boden, um ihn zu schicken, auf ein Monster zum Angreifen oder auf einen Questgeber für seine Quests."}}},
-                          {"icon", "assets/gamemaster.png"}, {"tab", "Interact"}, {"radius", 1.5}, {"sounds", true}, {"choices", choices}});
+                          {"icon", "icon-person"}, {"tab", "Interact"}, {"radius", 1.5}, {"sounds", true}, {"choices", choices}});
 }
 
 // ---- Settings, saved data and events of the framework

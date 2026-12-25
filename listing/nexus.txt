@@ -3,13 +3,11 @@ Your own Game Master character in your world. Send it around, let it fight and q
 
 === DESCRIPTION ===
 [size=6][b]MT2 Game Master[/b][/size]
-You built the whole world, but you never get to live in it. This mod gives you a character of your own, with a golden GM badge beside its name.
+You built the whole world, but you never get to live in it. This mod gives you a character of your own, with a GM badge beside its name.
 
 🛟 [b]Need help or found a bug?[/b] Get support at [url=https://support.doodesch.de/mmorpgtycoon2-gamemaster]support.doodesch.de/mmorpgtycoon2-gamemaster[/url].
 
 [url=https://mods.doodesch.de][img]https://mods.doodesch.de/img/badge.png[/img][/url]
-
-[img]https://raw.githubusercontent.com/DooDesch-Mods/MMORPGTycoon2-GameMaster/main/assets/brand/banner.png[/img]
 
 [size=5][b]What it does[/b][/size]
 [list]

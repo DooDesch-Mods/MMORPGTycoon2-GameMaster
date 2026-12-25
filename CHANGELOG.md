@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2
+
+### Changed
+
+- The buttons of the Game Master use the icons of the game.
+- A new GM badge in the shape, colour and size of the game's own ones.
+
 ## 0.1.1
 
 ### Fixed

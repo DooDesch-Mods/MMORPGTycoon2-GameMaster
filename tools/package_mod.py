@@ -8,7 +8,6 @@ ROOT = Path(__file__).resolve().parents[1]
 PREFIX = 'mods/doodesch.gamemaster/'
 FILES = ('mod.json', 'README.md', 'CHANGELOG.md', 'LICENSE.md', 'THIRD_PARTY_NOTICES.md',
          'licenses/MT2Framework-LICENSE', 'licenses/nlohmann-json-LICENSE.MIT',
-         'assets/gamemaster.png', 'assets/send.png', 'assets/play.png', 'assets/free.png', 'assets/leave.png',
          'data/materials/badge-gamemaster.mat', 'data/icons/gamemaster.png')
 
 
