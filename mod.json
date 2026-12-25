@@ -1,0 +1,11 @@
+{
+  "id": "doodesch.gamemaster",
+  "name": "Game Master",
+  "description": "Your own character in your world: send it around, let it fight and quest, or play it yourself.",
+  "version": "0.1.0",
+  "api_version": "1.6.0",
+  "type": "native",
+  "entry": "MT2GameMaster.dll",
+  "capabilities": ["world.read", "ui"],
+  "multiplayer": "singleplayer"
+}

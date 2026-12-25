@@ -1,0 +1,11 @@
+Material{
+	mode normal
+	color 1.0 1.0 1.0 1.0
+	culling none
+	alpharef 0.5
+	zread true
+	zwrite true
+	glow false
+	flags 1
+	texture "icons/gamemaster.png"
+}
