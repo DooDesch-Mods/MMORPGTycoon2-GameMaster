@@ -12,6 +12,15 @@ using namespace gamemaster;
         }                                                                       \
     } while (false)
 
+void clicks() {
+    const float eye[3] = {0, 10, 0}, ground[3] = {20, 0, 0};
+    const float in_front[3] = {16, 1, 0}, behind[3] = {24, 0, 0}, beside[3] = {16, 1, 9};
+    CHECK(click_distance(in_front, eye, ground) < 0.1f);  // the click went through the body to the ground behind it
+    CHECK(click_distance(behind, eye, ground) > 3.5f);
+    CHECK(click_distance(beside, eye, ground) > 8);
+    CHECK(click_distance(ground, eye, ground) < 0.1f);
+    CHECK(click_distance(behind, ground, ground) > 3.5f);  // no camera known
+}
 void walks() {
     Walk near_by;
     CHECK(near_by.next(2) == Step::Walk);  // a click close to him still moves him
@@ -19,6 +28,9 @@ void walks() {
     Walk blocked;
     for (int i = 0; i < 3; ++i) CHECK(blocked.next(90) == Step::Walk);
     CHECK(blocked.next(90) == Step::Failed);
+    Walk beside_a_wall;
+    for (int i = 0; i < 3; ++i) CHECK(beside_a_wall.next(20) == Step::Walk);
+    CHECK(beside_a_wall.next(20) == Step::Finished);
 }
 void attacks() {
     Attack close;
@@ -31,6 +43,11 @@ void attacks() {
     CHECK(far_away.next(true, 20) == Step::Finished);
     Attack gone;
     CHECK(gone.next(false, 0) == Step::Failed);
+    CHECK(!close.may_replace());
+    Attack too_late;
+    CHECK(too_late.next(true, 80) == Step::Walk);
+    for (int i = 0; i < 5; ++i) CHECK(too_late.may_replace());
+    CHECK(!too_late.may_replace());
     Attack fleeing;
     for (int i = 0; i < 5; ++i) CHECK(fleeing.next(true, 60) == Step::Walk);
     CHECK(fleeing.next(true, 60) == Step::Failed);
@@ -62,6 +79,7 @@ void quests() {
     CHECK(stuck.next({true, false, 1}) == Step::Failed);
 }
 int main() {
+    clicks();
     walks();
     attacks();
     quests();

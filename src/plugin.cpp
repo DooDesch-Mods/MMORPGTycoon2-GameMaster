@@ -26,9 +26,9 @@ using game::Vec3;
 constexpr const char* mod_id = "doodesch.gamemaster";
 constexpr const char* tool_id = "gamemaster";
 constexpr const char* badge_name = "badge-gamemaster";
-constexpr float pick_radius = 5, eye_height = 2;
+constexpr float pick_radius = 5, search_radius = 20, next_prey = 60, above_name = 3.4f;
 constexpr float behave_seconds = 30;
-constexpr uint64_t check_interval = 250, watch_interval = 1000, login_interval = 5000, party_pause = 5000;
+constexpr uint64_t check_interval = 250, watch_interval = 1000, login_interval = 5000, party_pause = 5000, shout_interval = 30000;
 
 const MT2FW_Host* host = nullptr;
 uint64_t tokens[4]{};
@@ -66,11 +66,16 @@ struct {
     Quests quests;
 } order;
 bool links_ready = false;
-uint64_t next_check = 0, next_watch = 0, next_login = 0, no_party_until = 0;
+uint64_t next_check = 0, next_watch = 0, next_login = 0, next_shout = 0, no_party_until = 0;
+int caught = 0;  // cheaters since the last time he said so
 
 std::mutex message_gate;
 std::deque<std::pair<const char*, std::string>> messages;
-std::deque<std::string> words;  // what the character says next
+struct Words {
+    std::string text;
+    bool warning = false;
+};
+std::deque<Words> words;  // what the character says next
 
 Json request(const char* operation, const Json& arguments) {
     static std::vector<char> output(4 * 1024 * 1024);
@@ -106,10 +111,14 @@ void later(const char* level, std::string message) {
     const std::lock_guard lock(message_gate);
     if (messages.size() < 64) messages.emplace_back(level, std::move(message));
 }
-void say(std::string text) {
+void say(std::string text, bool warning = false) {
     const std::lock_guard lock(message_gate);
-    if (words.size() < 4) words.push_back(std::move(text));
+    if (words.size() < 4) words.push_back({std::move(text), warning});
 }
+
+std::string_view text_at(void* object, size_t offset) { return {at<const char*>(object, offset), at<size_t>(object, offset + 8)}; }
+// The game removes the body of a character that logs out, and everything that belongs to its name with it.
+bool has_body(void* who) { return at<void*>(who, game::body) != nullptr; }
 
 // ---- Actions of the character
 
@@ -196,6 +205,30 @@ void finish(const char* text) {
         later("info", std::string("Order ended: ") + text);
     }
 }
+// Calls a function for each living monster within a distance of a place.
+template <class F> void each_monster(void* region, const Vec3& place, float radius, F use) {
+    game::Characters found{game::image + game::character_array, call<void**>(game::allocate_array, size_t(0x20)), 0, 4};
+    call<void>(game::characters_near, static_cast<char*>(region) + game::region_characters, &found, &place, radius);
+    for (int i = 0; i < found.count; ++i)
+        if ((game::is(found.data[i], game::monster_class) || game::is(found.data[i], game::boss_class)) && !at<uint8_t>(found.data[i], game::dead)) use(found.data[i]);
+    call<void>(game::release_array, found.data);
+}
+// The next monster for an attack whose target died by another hand.
+void* replace_target() {
+    void* const region = at<void*>(toon, game::region);
+    if (!region || !order.attack.may_replace()) return nullptr;
+    void* next = nullptr;
+    float nearest = next_prey;
+    each_monster(region, order.place, next_prey, [&](void* monster) {
+        const auto distance = flat_distance(&at<Vec3>(monster, game::position).x, &order.place.x);
+        if (distance <= nearest) nearest = distance, next = monster;
+    });
+    if (next) {
+        call<void*>(game::set_link, &order.target, next);
+        later("info", "The target died before he came, next target: " + std::string(text_at(next, game::name)));
+    }
+    return next;
+}
 float distance_to(const Vec3& place) { return flat_distance(&at<Vec3>(toon, game::position).x, &place.x); }
 void next_step() {
     switch (order.kind) {
@@ -205,11 +238,16 @@ void next_step() {
         switch (order.walk.next(distance_to(order.place))) {
         case Step::Walk: return walk_to(order.place);
         case Step::Finished: return finish(nullptr);
-        default: return finish("I can't get there.");
+        default:
+            later("info", "The way ended " + std::to_string(int(distance_to(order.place))) + " away from the goal");
+            return finish("I can't get there.");
         }
     case Order::Attack: {
-        void* const target = call<void*>(game::get_link, &order.target);
-        const bool alive = target && !at<uint8_t>(target, game::dead);
+        void* target = call<void*>(game::get_link, &order.target);
+        if (target && at<uint8_t>(target, game::dead)) target = nullptr;
+        if (!target && !order.attack.has_fought()) target = replace_target();
+        const bool alive = target != nullptr;
+        if (alive) order.place = at<Vec3>(target, game::position);
         switch (order.attack.next(alive, alive ? distance_to(at<Vec3>(target, game::position)) : 0)) {
         case Step::Walk: return walk_to(at<Vec3>(target, game::position));
         case Step::Fight: return start(make_fight(target));
@@ -250,8 +288,9 @@ ShowLabel games_show_label() { return reinterpret_cast<ShowLabel>(game::image + 
 Tick games_tick() { return reinterpret_cast<Tick>(game::image + game::brain_tick); }
 Event games_event() { return reinterpret_cast<Event>(game::image + game::brain_event); }
 
-// The name of the Game Master stands above the character all the time, not only while it is selected.
-void on_show_label(void* who, bool shown) { games_show_label()(who, shown || (who == toon && settings.badge)); }
+// The name of the Game Master stands above the character all the time, not only while it is selected. The game also
+// hides the name after it removed the body; a name that stays on then would stand on nothing.
+void on_show_label(void* who, bool shown) { games_show_label()(who, shown || (who == toon && settings.badge && has_body(who))); }
 
 void on_tick(void* mind, float seconds) {
     if (mind != brain || !toon) return games_tick()(mind, seconds);
@@ -402,12 +441,11 @@ void keep_employed() {
     tags = (tags | game::guest) & ~uint32_t(game::toxic | game::frustrated | game::cheater | game::tantrum);
     at<int32_t>(toon, game::cheat) = 0;
 }
-std::string_view text_at(void* object, size_t offset) { return {at<const char*>(object, offset), at<size_t>(object, offset + 8)}; }
 void rename() {
     if (settings.name.empty() || text_at(toon, game::name) == settings.name) return;
     const game::String name(settings.name);
     for (const size_t field : {game::name, game::label_name}) call<void*>(game::assign_string, static_cast<void*>(static_cast<char*>(toon) + field), &name);
-    call<void>(game::update_label, toon);
+    if (has_body(toon)) call<void>(game::update_label, toon);
 }
 template <class F> F game_files(const char* name) {
     const auto physfs = GetModuleHandleW(L"libphysfs.dll");
@@ -427,7 +465,7 @@ std::filesystem::path mod_folder() {
 // the name, hides it with the name and removes it with the character.
 void show_badge() {
     auto& badge = at<void*>(toon, game::badge);
-    if (!settings.badge || badge_failed || badge || !at<uint8_t>(toon, game::detailed) || !at<void*>(toon, game::shard)) return;
+    if (!settings.badge || badge_failed || badge || !has_body(toon) || !at<uint8_t>(toon, game::detailed) || !at<void*>(toon, game::shard)) return;
     try {
         if (!files_mounted) {
             const auto folder = (mod_folder() / "data").generic_u8string();
@@ -438,7 +476,7 @@ void show_badge() {
         if (!game_files<int (*)(const char*)>("PHYSFS_exists")("materials/badge-gamemaster.mat")) throw std::runtime_error("Missing file materials/badge-gamemaster.mat");
         void* const kinds = call<void*>(game::badge_kinds);
         const game::String name(badge_name);
-        if (badge_kind < 0) badge_kind = call<int>(game::make_badge_kind, &name, 1.2f, 1.2f);
+        if (badge_kind < 0) badge_kind = call<int>(game::make_badge_kind, &name, 2.0f, 1.0f);
         badge = call<void*>(game::make_badge, at<void*>(kinds, game::badge_instances), badge_kind, call<void*>(game::scene_of, at<void*>(toon, game::shard)), 0);
         call<void>(game::update_label, toon);
         log("info", "The GM badge is shown");
@@ -447,24 +485,23 @@ void show_badge() {
         log("error", std::string("No GM badge: ") + error.what());
     }
 }
-void speak(const std::string& text) {
-    if (!online()) return log("debug", "Not said: " + text);
+void speak(const std::string& text, bool warning) {
+    if (!online() || !has_body(toon)) return log("debug", "Not said: " + text);
     alignas(16) unsigned char words_of_game[0x80]{};
     call<void*>(game::make_text, static_cast<void*>(words_of_game), text.c_str());
     auto place = at<Vec3>(toon, game::position);
-    place.y += eye_height;
-    call<void>(game::float_text, toon, static_cast<void*>(words_of_game), &place, *reinterpret_cast<void**>(game::image + game::text_color), 1);
+    place.y += above_name;
+    call<void>(game::float_text, toon, static_cast<void*>(words_of_game), &place, *reinterpret_cast<void**>(game::image + (warning ? game::text_color : game::white)), 1);
     call<void>(game::drop_arguments, static_cast<void*>(words_of_game + 0x20));
     call<void>(game::drop_string, static_cast<void*>(words_of_game));
 }
 // Visitors who see a Game Master near them stop cheating and are as well-behaved as after a warning.
-void watch_visitors() {
+void watch_visitors(uint64_t now) {
     if (!settings.watch || !online()) return;
     void* const list = *reinterpret_cast<void**>(game::image + game::subscribers);
     void** const rows = at<void**>(list, game::list_data);
     void* const shard = at<void*>(toon, game::shard);
     const auto here = at<Vec3>(toon, game::position);
-    int caught = 0;
     for (int i = 0, count = at<int32_t>(list, game::list_count); i < count; ++i) {
         void* const visitor = at<void*>(rows[i], game::sub_toon);
         if (!visitor || visitor == toon || !at<uint8_t>(visitor, game::logged_in) || at<void*>(visitor, game::shard) != shard) continue;
@@ -475,9 +512,10 @@ void watch_visitors() {
         tags |= game::best_behaviour;
         caught += std::exchange(at<int32_t>(visitor, game::cheat), 0) != 0;
     }
-    if (caught) {
-        say("I saw that!");
-        log("info", std::to_string(caught) + " visitors stopped cheating near the Game Master");
+    if (caught && now >= next_shout) {
+        next_shout = now + shout_interval;
+        say("I saw that!", true);
+        log("info", "Visitors who stopped cheating near the Game Master: " + std::to_string(std::exchange(caught, 0)));
     }
 }
 void keep_online(uint64_t now) {
@@ -491,21 +529,27 @@ void keep_online(uint64_t now) {
 // ---- The tool in the build bar
 
 void choose(const char* choice) { request("tools.update", {{"id", tool_id}, {"changes", {{"choice", choice}}}}); }
-// The character or quest giver that a click means. The nearest one to the point on the ground counts.
+Vec3 camera(const Vec3& otherwise) {
+    try {
+        const auto view = request("camera.get", Json::object());
+        return {view.at("x").get<float>(), view.at("y").get<float>(), view.at("z").get<float>()};
+    } catch (const std::exception& error) {
+        log("warn", std::string("A click counts on the ground only: ") + error.what());
+        return otherwise;
+    }
+}
+// The monster or quest giver that a click means. The nearest one to the click counts.
 std::pair<Order, void*> pick(const Vec3& place) {
     std::pair<Order, void*> result{Order::Move, nullptr};
     float nearest = pick_radius;
     void* const region = call<void*>(game::region_at, map(), &place, static_cast<void*>(nullptr));
     if (!region) return result;
+    const auto eye = camera(place);
     const auto consider = [&](void* who, Order kind) {
-        const auto distance = flat_distance(&at<Vec3>(who, game::position).x, &place.x);
+        const auto distance = click_distance(&at<Vec3>(who, game::position).x, &eye.x, &place.x);
         if (distance <= nearest) nearest = distance, result = {kind, who};
     };
-    game::Characters found{game::image + game::character_array, call<void**>(game::allocate_array, size_t(0x20)), 0, 4};
-    call<void>(game::characters_near, static_cast<char*>(region) + game::region_characters, &found, &place, pick_radius);
-    for (int i = 0; i < found.count; ++i)
-        if ((game::is(found.data[i], game::monster_class) || game::is(found.data[i], game::boss_class)) && !at<uint8_t>(found.data[i], game::dead)) consider(found.data[i], Order::Attack);
-    call<void>(game::release_array, found.data);
+    each_monster(region, place, search_radius, [&](void* monster) { consider(monster, Order::Attack); });
     if (void* const givers = at<void*>(region, game::region_givers)) {
         void** const rows = at<void**>(givers, game::list_data);
         for (int i = 0, count = at<int32_t>(givers, game::list_count); i < count; ++i)
@@ -521,7 +565,7 @@ bool call_in() {
     }
     if (find_character() && online()) return true;
     if (!can_log_in() && !(toon && at<uint8_t>(toon, game::in_queue))) {
-        notify("Your Game Master can't log in: the server is full or there is no start point.");
+        notify("Your Game Master can't log in: the game is offline, the server is full or there is no start point.");
         return false;
     }
     if (!toon && !create_character()) throw std::runtime_error("The new Game Master is not in the list of subscribers");
@@ -537,6 +581,7 @@ void send_to(const Vec3& place) {
     if (!call_in()) return;
     saved.free = false;
     give(kind, place, target);
+    log("info", kind == Order::Attack ? "Order: attack " + std::string(text_at(target, game::name)) : kind == Order::Quest ? "Order: quests of " + std::string(text_at(target, game::name)) : std::string("Order: walk"));
     say(kind == Order::Attack ? "Attack!" : kind == Order::Quest ? "A quest!" : "On my way!");
     choose("send");
 }
@@ -629,7 +674,7 @@ void write_saved() {
 }
 void flush() {
     std::deque<std::pair<const char*, std::string>> pending;
-    std::deque<std::string> spoken;
+    std::deque<Words> spoken;
     {
         const std::lock_guard lock(message_gate);
         pending.swap(messages);
@@ -637,7 +682,7 @@ void flush() {
         words.clear();
     }
     for (const auto& [level, text] : pending) log(level, text);
-    if (hooked) for (const auto& text : spoken) speak(text);
+    if (hooked) for (const auto& [text, warning] : spoken) speak(text, warning);
 }
 void MT2FW_CALL on_update(void*, const char*, size_t) {
     const auto now = GetTickCount64();
@@ -654,10 +699,10 @@ void MT2FW_CALL on_update(void*, const char*, size_t) {
                 rename();
                 keep_online(now);
                 show_badge();
-                if (settings.badge && online() && !at<uint8_t>(toon, game::label_on)) on_show_label(toon, true);
+                if (settings.badge && online() && has_body(toon) && !at<uint8_t>(toon, game::label_on)) on_show_label(toon, true);
                 if (now >= next_watch) {
                     next_watch = now + watch_interval;
-                    watch_visitors();
+                    watch_visitors(now);
                 }
             }
             write_saved();
@@ -671,7 +716,8 @@ void MT2FW_CALL on_update(void*, const char*, size_t) {
 }
 void MT2FW_CALL on_world_ready(void*, const char*, size_t) {
     world_open = true;
-    next_check = next_watch = next_login = no_party_until = 0;
+    next_check = next_watch = next_login = next_shout = no_party_until = 0;
+    caught = 0;
 }
 void MT2FW_CALL on_world_leave(void*, const char*, size_t) {
     world_open = saved_read = badge_failed = false;

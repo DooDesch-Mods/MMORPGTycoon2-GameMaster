@@ -8,13 +8,33 @@ enum class Step { Finished, Refused, Failed, Walk, Fight, Rest, Collect, Work, T
 
 inline float flat_distance(const float* a, const float* b) { return std::hypot(a[0] - b[0], a[2] - b[2]); }
 
+// How far something stands from a click: from the point on the ground, or from the line between the camera and that
+// point, because a click on a body meets the ground behind it.
+inline float click_distance(const float* who, const float* eye, const float* ground) {
+    const float waist[3] = {who[0], who[1] + 1, who[2]};
+    float along = 0, length = 0;
+    for (int i = 0; i < 3; ++i) {
+        const float way = ground[i] - eye[i];
+        along += (waist[i] - eye[i]) * way;
+        length += way * way;
+    }
+    const float part = length > 0 ? std::fmin(std::fmax(along / length, 0.0f), 1.0f) : 1;
+    float square = 0;
+    for (int i = 0; i < 3; ++i) {
+        const float gap = waist[i] - (eye[i] + (ground[i] - eye[i]) * part);
+        square += gap * gap;
+    }
+    return std::fmin(std::sqrt(square), flat_distance(who, ground));
+}
+
 // Walks to a place. The game ends a walk early when something interrupts it, so a walk starts up to three times.
 class Walk {
 public:
-    static constexpr float arrived = 6;
+    static constexpr float arrived = 6, close_enough = 30;
     Step next(float distance) {
         if (tries && distance <= arrived) return Step::Finished;
-        return tries++ < 3 ? Step::Walk : Step::Failed;
+        if (tries++ < 3) return Step::Walk;
+        return distance <= close_enough ? Step::Finished : Step::Failed;  // the point can be inside a building
     }
 
 private:
@@ -25,8 +45,11 @@ private:
 class Attack {
 public:
     static constexpr float reach = 25;
+    bool has_fought() const { return fought; }
+    // Visitors hunt the same monsters. When they are faster, he takes another one near by.
+    bool may_replace() { return !fought && replaced++ < 5; }
     Step next(bool target_alive, float distance) {
-        if (!target_alive) return fought || legs ? Step::Finished : Step::Failed;
+        if (!target_alive) return fought ? Step::Finished : Step::Failed;
         if (fought) return Step::Finished;
         if (distance > reach) return legs++ < 5 ? Step::Walk : Step::Failed;
         fought = true;
@@ -34,7 +57,7 @@ public:
     }
 
 private:
-    int legs = 0;
+    int legs = 0, replaced = 0;
     bool fought = false;
 };
 

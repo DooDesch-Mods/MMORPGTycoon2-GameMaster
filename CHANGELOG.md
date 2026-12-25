@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.1
+
+### Fixed
+
+- **Log out** no longer crashes the game.
+- A click on a monster or quest giver counts from every camera angle. Before, the ground behind it could count instead.
+- A click beside or inside a building ends the walk next to it instead of with "I can't get there."
+- The GM badge no longer covers the first letter of the name.
+
+### Changed
+
+- When visitors kill the monster first, your character takes the next one near by.
+- "I saw that!" appears at most every 30 seconds.
+- The notice for a failed login also names a game that is offline.
+
 ## 0.1.0
 
 ### Added

@@ -118,7 +118,10 @@ def badge():
     below = Image.new("RGB", small.size, (74, 36, 8))
     below.paste(small.convert("RGB"), mask=small.getchannel("A").point(lambda a: 255 if a > 8 else 0))
     below.putalpha(small.getchannel("A"))
-    below.save(out, optimize=True)
+    # The game puts the middle of the picture closely beside the name. The free part on the right keeps the badge off the letters.
+    wide = Image.new("RGBA", (512, 256), (74, 36, 8, 0))
+    wide.paste(below, (64, 0))
+    wide.save(out, optimize=True)
     return small
 
 
