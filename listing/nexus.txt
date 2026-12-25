@@ -1,0 +1,58 @@
+=== SUMMARY ===
+Your own Game Master character in your world. Send it around, let it fight and quest, or play it yourself. Needs MT2 Mod Framework.
+
+=== DESCRIPTION ===
+[size=6][b]MT2 Game Master[/b][/size]
+You built the whole world, but you never get to live in it. This mod gives you a character of your own, with a golden GM badge beside its name.
+
+🛟 [b]Need help or found a bug?[/b] Get support at [url=https://support.doodesch.de/gamemaster]support.doodesch.de/gamemaster[/url].
+
+[url=https://mods.doodesch.de][img]https://mods.doodesch.de/img/badge.png[/img][/url]
+
+[img]https://raw.githubusercontent.com/DooDesch-Mods/MMORPGTycoon2-GameMaster/main/assets/brand/banner.png[/img]
+
+[size=5][b]What it does[/b][/size]
+[list]
+[*][b]Give orders from above.[/b] Click the ground to send your character there, a monster to attack it, or a quest giver to do its quests.[/*]
+[*][b]Play it yourself.[/b] One button puts you behind your character with the controls of the game.[/*]
+[*][b]Let it play.[/b] Set it free, and it plays on its own until your next order.[/*]
+[*][b]Visitors behave.[/b] Subscribers near your Game Master stop cheating and stay polite for a while.[/*]
+[/list]
+
+[size=5][b]Requirements[/b][/size]
+[list]
+[*]MMORPG Tycoon 2 game build 26719430 on Steam (Windows x64)[/*]
+[*][url=https://www.nexusmods.com/mmorpgtycoon2/mods/25]MT2 Mod Framework[/url] 0.9.0 or newer[/*]
+[/list]
+
+[size=5][b]Installation[/b][/size]
+[list=1]
+[*]Close the game. Install the [url=https://www.nexusmods.com/site/mods/2465]MMORPG Tycoon 2 Vortex Extension[/url] and the Framework Runtime.[/*]
+[*]Install Game Master through Vortex, enable it and deploy.[/*]
+[*]Start the game through Steam and load a world.[/*]
+[/list]
+By hand: extract the folder [font=Courier New]doodesch.gamemaster[/font] into [font=Courier New]mods[/font] in your Framework profile.
+
+[size=5][b]How to use[/b][/size]
+[list=1]
+[*]Open the [b]Interact[/b] tab of the build bar and pick [b]Game Master[/b].[/*]
+[*]Click anywhere in the world. Your character logs in at a start point and walks there.[/*]
+[*]Use the buttons [b]Send[/b], [b]Play[/b], [b]Free[/b] and [b]Log out[/b] above the bar.[/*]
+[/list]
+
+[size=5][b]Good to know[/b][/size]
+[list]
+[*]It is a real character: it starts at level 1, gains levels, rests and can die.[/*]
+[*]It defends itself when something attacks it, then goes on with your order.[/*]
+[*]It always plays alone and never joins a group.[/*]
+[*]Name, badge and the effect on visitors can be changed in the Mods window.[/*]
+[*]Only for singleplayer worlds. In a co-op session the mod switches itself off.[/*]
+[/list]
+
+[size=5][b]Uninstall[/b][/size]
+Click [b]Log out[/b] and save. Then close the game, remove the mod in Vortex and deploy. The character stays in your save as a normal subscriber.
+
+[size=5][b]Credits[/b][/size]
+By DooDesch. MMORPG Tycoon 2 is by VectorStorm. This is an independent community project. [url=https://github.com/DooDesch-Mods/MMORPGTycoon2-GameMaster]Source and changelog[/url]
+
+[size=2][color=#888888]Thanks to everyone who endorses, reports bugs or shares ideas. Tips toward server costs: [url=https://ko-fi.com/doodesch]ko-fi.com/doodesch[/url][/color][/size]
