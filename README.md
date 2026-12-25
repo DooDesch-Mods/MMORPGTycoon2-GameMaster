@@ -2,7 +2,7 @@
 
 Your own character in your MMORPG Tycoon 2 world. Send it around from above, let it fight and quest, or play it yourself.
 
-> 🛟 **Need help or found a bug?** Get support at [support.doodesch.de/gamemaster](https://support.doodesch.de/gamemaster).
+> 🛟 **Need help or found a bug?** Get support at [support.doodesch.de/mmorpgtycoon2-gamemaster](https://support.doodesch.de/mmorpgtycoon2-gamemaster).
 
 ![MT2 Game Master - Your own character in your MMORPG Tycoon 2 world](assets/brand/banner.png)
 
