@@ -57,7 +57,7 @@ Change them in the in-game Mods window. They apply at once.
 
 ## Co-op
 
-The Game Master works in singleplayer worlds. It stays off while the Multiplayer mod is active, also when you play alone.
+The Game Master works in singleplayer worlds, not in co-op sessions. If you also use the Multiplayer mod, you need MT2 Mod Framework 0.9.5 or later.
 
 ## Saves
 
