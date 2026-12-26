@@ -57,7 +57,7 @@ Change them in the in-game Mods window. They apply at once.
 
 ## Co-op
 
-The Game Master works in singleplayer worlds. In a co-op session the mod turns itself off.
+The Game Master works in singleplayer worlds. It stays off while the Multiplayer mod is active, also when you play alone.
 
 ## Saves
 
