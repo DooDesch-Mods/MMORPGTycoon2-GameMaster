@@ -4,7 +4,9 @@ Your own character in your MMORPG Tycoon 2 world. Send it around from above, let
 
 > 🛟 **Need help or found a bug?** Get support at [support.doodesch.de/mmorpgtycoon2-gamemaster](https://support.doodesch.de/mmorpgtycoon2-gamemaster).
 
-[GitHub releases](https://github.com/DooDesch-Mods/MMORPGTycoon2-GameMaster/releases)
+![MT2 Game Master - Your own character in your world](assets/brand/banner.jpg)
+
+[Nexus Mods](https://www.nexusmods.com/mmorpgtycoon2/mods/40) - [GitHub releases](https://github.com/DooDesch-Mods/MMORPGTycoon2-GameMaster/releases)
 
 ## How to play
 
