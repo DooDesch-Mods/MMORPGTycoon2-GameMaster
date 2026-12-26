@@ -159,6 +159,17 @@ void* make_fight(void* target) {
     call<void*>(game::set_link, static_cast<char*>(action) + game::action_target, target);
     return action;
 }
+// Fights a monster that the player chose. The game ends a new fight with a monster that already fights another visitor,
+// unless the monster is on the character's own list of opponents.
+void attack(void* target) {
+    void* const rival = call<void*>(game::target_of, target);
+    void* const threats = at<void*>(toon, game::threats);
+    if (rival && rival != toon && threats && !call<void*>(game::target_of, toon)) {
+        call<void>(game::set_threat, threats, target, 1.0f);
+        later("info", "He joins the fight of " + std::string(text_at(rival, game::name)) + " with " + std::string(text_at(target, game::name)));
+    }
+    start(make_fight(target));
+}
 void visit(game::Action type, void* giver) {
     void* const action = make_action(type);
     call<void>(game::set_giver, static_cast<char*>(action) + game::action_giver, giver);
@@ -206,12 +217,20 @@ void finish(const char* text) {
         later("info", std::string("Order ended: ") + text);
     }
 }
-// Calls a function for each living monster within a distance of a place.
+// A pet is a monster that a visitor leads. Bosses have no leader.
+bool is_pet(void* monster) {
+    if (!game::is(monster, game::monster_class)) return false;
+    void* const leader = call<void*>(game::get_link, static_cast<char*>(monster) + game::monster_leader);
+    return leader && game::is(leader, game::toon_class);
+}
+// Calls a function for each living monster within a distance of a place. Pets do not count.
 template <class F> void each_monster(void* region, const Vec3& place, float radius, F use) {
     game::Characters found{game::image + game::character_array, call<void**>(game::allocate_array, size_t(0x20)), 0, 4};
     call<void>(game::characters_near, static_cast<char*>(region) + game::region_characters, &found, &place, radius);
-    for (int i = 0; i < found.count; ++i)
-        if ((game::is(found.data[i], game::monster_class) || game::is(found.data[i], game::boss_class)) && !at<uint8_t>(found.data[i], game::dead)) use(found.data[i]);
+    for (int i = 0; i < found.count; ++i) {
+        void* const who = found.data[i];
+        if ((game::is(who, game::monster_class) || game::is(who, game::boss_class)) && !at<uint8_t>(who, game::dead) && !is_pet(who)) use(who);
+    }
     call<void>(game::release_array, found.data);
 }
 // The next monster for an attack whose target died by another hand.
@@ -251,8 +270,8 @@ void next_step() {
         if (alive) order.place = at<Vec3>(target, game::position);
         switch (order.attack.next(alive, alive ? distance_to(at<Vec3>(target, game::position)) : 0)) {
         case Step::Walk: return walk_to(at<Vec3>(target, game::position));
-        case Step::Fight: return start(make_fight(target));
-        case Step::Finished: return finish(alive ? nullptr : "Done!");
+        case Step::Fight: return attack(target);
+        case Step::Finished: return finish("Done!");
         default: return finish(alive ? "It got away." : "It is gone.");
         }
     }

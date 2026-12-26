@@ -41,24 +41,22 @@ private:
     int tries = 0;
 };
 
-// Comes close to a monster and fights it once. The monster can move, so the way there has several legs.
+// Comes close to a monster and fights it until it is dead. The monster can move, so the way there has several legs, and
+// the game can end a fight early, so a fight starts up to three times.
 class Attack {
 public:
     static constexpr float reach = 25;
-    bool has_fought() const { return fought; }
+    bool has_fought() const { return fights > 0; }
     // Visitors hunt the same monsters. When they are faster, he takes another one near by.
-    bool may_replace() { return !fought && replaced++ < 5; }
+    bool may_replace() { return !fights && replaced++ < 5; }
     Step next(bool target_alive, float distance) {
-        if (!target_alive) return fought ? Step::Finished : Step::Failed;
-        if (fought) return Step::Finished;
+        if (!target_alive) return fights ? Step::Finished : Step::Failed;
         if (distance > reach) return legs++ < 5 ? Step::Walk : Step::Failed;
-        fought = true;
-        return Step::Fight;
+        return fights++ < 3 ? Step::Fight : Step::Failed;
     }
 
 private:
-    int legs = 0, replaced = 0;
-    bool fought = false;
+    int legs = 0, replaced = 0, fights = 0;
 };
 
 // Does the quests of one quest giver, one after the other, until there is none left for this character.

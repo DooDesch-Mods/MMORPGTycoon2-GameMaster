@@ -40,7 +40,11 @@ void attacks() {
     CHECK(far_away.next(true, 80) == Step::Walk);
     CHECK(far_away.next(true, 30) == Step::Walk);
     CHECK(far_away.next(true, 20) == Step::Fight);
-    CHECK(far_away.next(true, 20) == Step::Finished);
+    CHECK(far_away.next(true, 20) == Step::Fight);  // the game ended the first fight early
+    CHECK(far_away.next(false, 0) == Step::Finished);
+    Attack without_end;
+    for (int i = 0; i < 3; ++i) CHECK(without_end.next(true, 20) == Step::Fight);
+    CHECK(without_end.next(true, 20) == Step::Failed);
     Attack gone;
     CHECK(gone.next(false, 0) == Step::Failed);
     CHECK(!close.may_replace());

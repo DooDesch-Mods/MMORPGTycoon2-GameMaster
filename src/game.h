@@ -17,7 +17,7 @@ constexpr uintptr_t brain_tick = 0x399520, brain_event = 0x399330, drop_invalid 
 constexpr uintptr_t new_action = 0x1d9e0, end_action = 0xcfc6a0, append_action = 0xb6b280, start_action = 0x37ce80;
 constexpr uintptr_t allocate = 0xa0d230, release = 0x1270520, allocate_array = 0xa0d280, release_array = 0xa0be40;
 constexpr uintptr_t make_link = 0x3b5550, set_link = 0x3b5040, get_link = 0x3b52e0, set_giver = 0x3e2d70;
-constexpr uintptr_t characters_near = 0x87dcf0, target_of = 0x3a2420, is_weak = 0x3a4320, stop_moving = 0x3b8250, leave_party = 0x3eb1e0;
+constexpr uintptr_t characters_near = 0x87dcf0, target_of = 0x3a2420, set_threat = 0x896630, is_weak = 0x3a4320, stop_moving = 0x3b8250, leave_party = 0x3eb1e0;
 constexpr uintptr_t quest_row = 0x3e6570, quest_complete = 0x4e21e0;
 constexpr uintptr_t make_text = 0xa21c10, drop_arguments = 0x11be4a0, drop_string = 0x11c8b80, float_text = 0x3b9030, assign_string = 0x11cb680;
 // end
@@ -36,9 +36,10 @@ enum Tag : uint32_t { toxic = 2, frustrated = 8, cheater = 0x10, tantrum = 0x20,
 
 enum Character : size_t {
     name = 0x38, position = 0x110, shard = 0x170, region = 0x178, detailed = 0x1c0, stuck = 0x26c, label_on = 0x368, travel_flags = 0x478, on_teleporter = 0x479,
-    on_flight = 0x47d, on_vehicle = 0x47e, waiting = 0x47f, dead = 0x4ac, body = 0x6f0, controlled = 0x6c1, controlled_2 = 0x6c2, logged_in = 0x825,
+    on_flight = 0x47d, on_vehicle = 0x47e, waiting = 0x47f, dead = 0x4ac, body = 0x6f0, controlled = 0x6c1, controlled_2 = 0x6c2, threats = 0x6c8, logged_in = 0x825,
     label_name = 0x828, alive_state = 0x848, cheat = 0x84c, party = 0x950, in_queue = 0x9ec, logging_out = 0x9ed, badge = 0xa68,
 };
+constexpr size_t monster_leader = 0x8b0;
 enum Giver : size_t { giver_state = 0x834, giver_kind = 0x838 };
 constexpr int giver_gone = 2, gives_quests = 2;
 enum Region : size_t { region_characters = 0x7c8, region_givers = 0x998 };

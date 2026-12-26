@@ -2,6 +2,12 @@
 
 ## 0.1.2
 
+### Fixed
+
+- Your character also fights a monster that already fights a visitor. Before, it only walked there.
+- An attack goes on until the monster is dead.
+- A click on a pet no longer counts as an attack.
+
 ### Changed
 
 - The buttons of the Game Master use the icons of the game.
