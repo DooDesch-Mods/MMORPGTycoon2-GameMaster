@@ -4,6 +4,7 @@
   "description": "Your own character in your world: send it around, let it fight and quest, or play it yourself.",
   "version": "0.1.3",
   "api_version": "1.6.0",
+  "icon": "icon-person",
   "type": "native",
   "entry": "MT2GameMaster.dll",
   "capabilities": ["world.read", "ui", "camera"],
