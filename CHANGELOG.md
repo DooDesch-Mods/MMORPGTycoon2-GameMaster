@@ -7,7 +7,7 @@
 - Your character also fights a monster that already fights a visitor. Before, it only walked there.
 - An attack goes on until the monster is dead.
 - A click on a pet no longer counts as an attack.
-- Your character comes back to life at once when it dies in a region without a graveyard.
+- When the game finds no graveyard for your character, it comes back to life within seconds instead of staying dead.
 
 ### Changed
 

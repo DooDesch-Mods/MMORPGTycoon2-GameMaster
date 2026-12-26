@@ -546,10 +546,10 @@ void keep_online(uint64_t now) {
     if (!saved.online || online() || at<uint8_t>(toon, game::in_queue) || at<uint8_t>(toon, game::logging_out) || now < next_login) return;
     next_login = now + login_interval;
     if (!can_log_in()) return;
-    // A region without a graveyard has no place for the dead: the game logs them out as they are.
+    // When the game finds no graveyard for a dead character, it logs the character out as it is.
     if (at<int32_t>(toon, game::alive_state) != 0) {
         call<void>(game::revive, toon);
-        log("info", "The Game Master died in a region without a graveyard and comes back to life");
+        log("info", "The Game Master found no graveyard and comes back to life");
     }
     call<void>(game::log_in, subscriber);
     log("info", at<uint8_t>(toon, game::logged_in) ? "The Game Master logged in" : "The Game Master waits in the login queue");
