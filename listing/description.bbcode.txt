@@ -40,7 +40,7 @@ By hand: extract the folder [font=Courier New]doodesch.gamemaster[/font] into [f
 [*]It defends itself when something attacks it, then goes on with your order.[/*]
 [*]It always plays alone and never joins a group.[/*]
 [*]Name, badge and the effect on visitors can be changed in the Mods window.[/*]
-[*]Only for singleplayer worlds. The Game Master stays off while the Multiplayer mod is active, also when you play alone.[/*]
+[*]Only for singleplayer worlds, not for co-op sessions. If you also use the Multiplayer mod, you need MT2 Mod Framework 0.9.5 or newer.[/*]
 [/list]
 
 [size=5][b]Uninstall[/b][/size]
