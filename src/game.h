@@ -22,7 +22,7 @@ constexpr uintptr_t quest_row = 0x3e6570, quest_complete = 0x4e21e0;
 constexpr uintptr_t make_text = 0xa21c10, drop_arguments = 0x11be4a0, drop_string = 0x11c8b80, float_text = 0x3b9030, assign_string = 0x11cb680;
 // end
 
-constexpr uintptr_t subscribers = 0x13eb690, player = 0x13eb9f0, text_color = 0x1651ba0, white = 0x1651bb0;
+constexpr uintptr_t subscribers = 0x13eb690, player = 0x13eb9f0, classes = 0x13eb9e0, text_color = 0x1651ba0, white = 0x1651bb0;
 constexpr uintptr_t toon_class = 0x174b230, monster_class = 0x16c6b10, boss_class = 0x17493e0, brain_class = 0x1704100, character_array = 0x174de80;
 constexpr uintptr_t giver_link_class = 0x1700180;
 constexpr uintptr_t label_slot = toon_class + 0x290, tick_slot = brain_class + 0x98, event_slot = brain_class + 0xa0;
@@ -31,7 +31,7 @@ enum Subscriber : size_t {
     sub_id = 0x20, sub_mood = 0x24, sub_tags = 0x54, sub_usual_start = 0x64, sub_usual_end = 0x68, sub_best_behaviour = 0x70, sub_toon = 0x80, sub_brain = 0x88,
     sub_days = 0x9c, sub_leaving = 0xc8, sub_start = 0x118, sub_end = 0x11c,
 };
-constexpr size_t list_data = 0x40, list_count = 0x48;
+constexpr size_t list_data = 0x40, list_count = 0x48, class_count = 0x70;
 enum Tag : uint32_t { toxic = 2, frustrated = 8, cheater = 0x10, tantrum = 0x20, guest = 0x40, best_behaviour = 0x200 };
 
 enum Character : size_t {

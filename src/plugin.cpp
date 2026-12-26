@@ -304,9 +304,23 @@ void next_step() {
 using ShowLabel = void (*)(void*, bool);
 using Tick = void (*)(void*, float);
 using Event = bool (*)(void*, int*);
-ShowLabel games_show_label() { return reinterpret_cast<ShowLabel>(game::image + game::label_shown); }
-Tick games_tick() { return reinterpret_cast<Tick>(game::image + game::brain_tick); }
-Event games_event() { return reinterpret_cast<Event>(game::image + game::brain_event); }
+void on_show_label(void* who, bool shown);
+void on_tick(void* mind, float seconds);
+bool on_event(void* mind, int* event);
+struct Slot {
+    uintptr_t place, games;
+    void* own;
+    void* before = nullptr;  // the function of the game, or the one of another mod in front of it
+    bool in_use = false;
+};
+Slot slots[] = {
+    {game::label_slot, game::label_shown, reinterpret_cast<void*>(&on_show_label)},
+    {game::tick_slot, game::brain_tick, reinterpret_cast<void*>(&on_tick)},
+    {game::event_slot, game::brain_event, reinterpret_cast<void*>(&on_event)},
+};
+ShowLabel games_show_label() { return reinterpret_cast<ShowLabel>(slots[0].before); }
+Tick games_tick() { return reinterpret_cast<Tick>(slots[1].before); }
+Event games_event() { return reinterpret_cast<Event>(slots[2].before); }
 
 // The name of the Game Master stands above the character all the time, not only while it is selected. The game also
 // hides the name after it removed the body; a name that stays on then would stand on nothing.
@@ -368,38 +382,79 @@ std::string sha256(const void* data, size_t length) {
     }
     return text;
 }
+// The file of the running game, laid out as in memory. Other mods put hooks into the functions in memory, so only the
+// file tells which build this is.
+class GameFile {
+public:
+    GameFile() {
+        wchar_t path[1024]{};
+        if (!GetModuleFileNameW(nullptr, path, 1023)) fail("name");
+        file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+        if (file == INVALID_HANDLE_VALUE) fail("open");
+        section = CreateFileMappingW(file, nullptr, PAGE_READONLY | SEC_IMAGE_NO_EXECUTE, 0, 0, nullptr);
+        if (!section) fail("map");
+        view = static_cast<const char*>(MapViewOfFile(section, FILE_MAP_READ, 0, 0, 0));
+        if (!view) fail("view");
+    }
+    ~GameFile() { close(); }
+    GameFile(const GameFile&) = delete;
+    const char* at(uintptr_t rva) const { return view + rva; }
+
+private:
+    void close() {
+        if (view) UnmapViewOfFile(view);
+        if (section) CloseHandle(section);
+        if (file != INVALID_HANDLE_VALUE) CloseHandle(file);
+    }
+    [[noreturn]] void fail(const char* step) {
+        const auto code = GetLastError();
+        close();
+        throw std::runtime_error(std::string("MT2.exe can't be read (") + step + "): " + std::to_string(code));
+    }
+    HANDLE file = INVALID_HANDLE_VALUE, section = nullptr;
+    const char* view = nullptr;
+};
 void prepare() {
-    game::image = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+    const GameFile file;
     for (const auto& pin : game::pins)
-        if (sha256(reinterpret_cast<const void*>(game::image + pin.rva), pin.length) != pin.sha256)
-            throw std::runtime_error("This MT2.exe build is not supported, or another mod changed a function of the characters. The Game Master stays away");
+        if (sha256(file.at(pin.rva), pin.length) != pin.sha256) throw std::runtime_error("This MT2.exe build is not supported. The Game Master stays away");
     prepared = true;
 }
-struct Slot {
-    uintptr_t place, games;
-    void* own;
-};
-const Slot slots[] = {
-    {game::label_slot, game::label_shown, reinterpret_cast<void*>(&on_show_label)},
-    {game::tick_slot, game::brain_tick, reinterpret_cast<void*>(&on_tick)},
-    {game::event_slot, game::brain_event, reinterpret_cast<void*>(&on_event)},
-};
-// Puts a function into a table of the game if the expected one is there.
-void swap(const Slot& slot, bool on) {
-    auto* const place = reinterpret_cast<void**>(game::image + slot.place);
-    void* const games = reinterpret_cast<void*>(game::image + slot.games);
-    if (*place != (on ? games : slot.own)) throw std::runtime_error("Another mod changed the characters of the game");
+bool of_another_mod(void* function) {
+    HMODULE owner = nullptr;
+    return GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>(function), &owner) &&
+           reinterpret_cast<uintptr_t>(owner) != game::image;
+}
+void write(void** place, void* function) {
     DWORD old = 0;
     if (!VirtualProtect(place, sizeof *place, PAGE_READWRITE, &old)) throw std::runtime_error("The characters of the game are write protected: " + std::to_string(GetLastError()));
-    InterlockedExchangePointer(place, on ? slot.own : games);
+    InterlockedExchangePointer(place, function);
     if (!VirtualProtect(place, sizeof *place, old, &old)) log("warn", "A table of the game stays writable: " + std::to_string(GetLastError()));
+}
+// Puts a function into a table of the game. The function of another mod that is there already stays behind it.
+void put_in(Slot& slot) {
+    if (slot.in_use) return;
+    auto* const place = reinterpret_cast<void**>(game::image + slot.place);
+    void* const before = *place;
+    if (before != reinterpret_cast<void*>(game::image + slot.games) && !of_another_mod(before)) throw std::runtime_error("The characters of the game have an unknown function");
+    slot.before = before;
+    write(place, slot.own);
+    slot.in_use = true;
+}
+// A function that another mod has put itself in front of stays, because that mod still calls it.
+void take_out(Slot& slot) {
+    if (!slot.in_use) return;
+    auto* const place = reinterpret_cast<void**>(game::image + slot.place);
+    if (*place != slot.own) return log("warn", "Another mod uses the characters of the game too. A function of the Game Master stays without effect");
+    write(place, slot.before);
+    slot.in_use = false;
 }
 void uninstall() {
     if (!hooked) return;
     subscriber = toon = brain = nullptr;
-    for (const auto& slot : slots) {
+    for (auto& slot : slots) {
         try {
-            swap(slot, false);
+            take_out(slot);
         } catch (const std::exception& error) {
             failure(error.what());
         }
@@ -409,11 +464,10 @@ void uninstall() {
 }
 void install() {
     if (!prepared) prepare();
-    size_t done = 0;
     try {
-        for (; done < std::size(slots); ++done) swap(slots[done], true);
+        for (auto& slot : slots) put_in(slot);
     } catch (...) {
-        while (done--) swap(slots[done], false);
+        for (auto& slot : slots) take_out(slot);
         throw;
     }
     hooked = true;
@@ -422,6 +476,7 @@ void install() {
 
 // ---- The character in the world
 
+bool singleplayer() { return request("patches.status", Json::object()).at("authority").at("api.time.set").at("allowed").get<bool>(); }
 void* map() { return call<void*>(game::current_map); }
 void* find_subscriber(int id) {
     void* const list = *reinterpret_cast<void**>(game::image + game::subscribers);
@@ -586,15 +641,31 @@ std::pair<Order, void*> pick(const Vec3& place) {
     }
     return result;
 }
-// Makes sure that there is a character to give orders to.
-bool call_in() {
-    if (!hooked || !saved_read) {
-        notify("Your Game Master is not available in this world.");
+// Nothing here may call the game before this says yes: in a co-op session or an unknown build the mod is off.
+bool available() {
+    if (!singleplayer()) {
+        uninstall();
+        notify("Your Game Master works in singleplayer worlds only.");
         return false;
     }
+    if (hooked && saved_read) return true;
+    notify("Your Game Master is not available in this world.");
+    return false;
+}
+// The game makes no character in a world without a class, but it keeps the subscriber.
+bool has_classes() {
+    void* const list = *reinterpret_cast<void**>(game::image + game::classes);
+    return list && at<int32_t>(list, game::class_count) > 0;
+}
+// Makes sure that there is a character to give orders to.
+bool call_in() {
     if (find_character() && online()) return true;
     if (!can_log_in() && !(toon && at<uint8_t>(toon, game::in_queue))) {
         notify("Your Game Master can't log in: the game is offline, the server is full or there is no start point.");
+        return false;
+    }
+    if (!toon && !has_classes()) {
+        notify("Your Game Master needs a class: this world has none yet.");
         return false;
     }
     if (!toon && !create_character()) throw std::runtime_error("The new Game Master is not in the list of subscribers");
@@ -645,11 +716,17 @@ void MT2FW_CALL on_tool(void*, const char* data, size_t length) {
         const auto action = event.at("action").get<std::string>();
         const auto choice = event.value("choice", std::string("send"));
         if (!world_open) return log("debug", "Tool ignored without a world: " + action);
+        if (action != "click" && action != "choice") return;
+        if (action == "choice" && choice == "send" && !saved.free) return;
+        if (!available()) {
+            if (choice != "send") choose("send");
+            return;
+        }
         if (action == "click") send_to({event.at("x").get<float>(), event.at("y").get<float>(), event.at("z").get<float>()});
-        else if (action == "choice" && choice == "play") play();
-        else if (action == "choice" && choice == "free") set_free();
-        else if (action == "choice" && choice == "leave") leave();
-        else if (action == "choice" && saved.free) {
+        else if (choice == "play") play();
+        else if (choice == "free") set_free();
+        else if (choice == "leave") leave();
+        else {
             saved.free = false;
             give(Order::None);
         }
@@ -675,7 +752,6 @@ void add_tool() {
 
 // ---- Settings, saved data and events of the framework
 
-bool singleplayer() { return request("patches.status", Json::object()).at("authority").at("api.time.set").at("allowed").get<bool>(); }
 void define(const char* key, Json schema) { request("config.define", {{"key", key}, {"schema", std::move(schema)}}); }
 void read_settings() {
     Settings next;
@@ -777,6 +853,7 @@ extern "C" MT2FW_EXPORT int MT2FW_CALL MT2FW_PluginLoad(const MT2FW_Host* api) {
     using namespace gamemaster;
     if (!api || api->size < sizeof *api || api->abi_version != MT2FW_ABI_VERSION) return 0;
     host = api;
+    game::image = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
     try {
         define("name", {{"type", "string"}, {"default", "Game Master"}, {"label", "Name of your character"}});
         define("badge", {{"type", "boolean"}, {"default", true}, {"label", "Always show the name and the GM badge"}});

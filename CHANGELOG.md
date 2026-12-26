@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3
+
+### Fixed
+
+- The game no longer crashes when you use the Game Master tool in a co-op session. A notice tells you that it works in singleplayer worlds only.
+- The Game Master no longer stays away when the Environment mod or the Multiplayer mod is installed.
+
 ## 0.1.2
 
 ### Fixed
