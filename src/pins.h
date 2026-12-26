@@ -48,6 +48,7 @@ constexpr Pin pins[] = {
     {is_weak, 91, "f3e7b73f83e08e6cd8c28c5ebcd99e986a8ef117c084e6d9dbfd8ab80fee1677"},
     {stop_moving, 19, "65e92d50d9763fa21e14b43fd778e9d56b036827a1f9d311d717bca1042179df"},
     {leave_party, 600, "f0bf239ebdb04f463c519b99368e0713d1864ba67f099dee7d03cc2355f1f7d4"},
+    {revive, 37, "d2b4cdecfd1868b18c3401b5c9ad10b51fb0ec847bb78f5de25164b82f7d7469"},
     {quest_row, 132, "27b968b4b4d3925bb6652b2d35b31e0607f0eb2bf1215e38147c8ac72d51d921"},
     {quest_complete, 395, "89659ce906585867c0267db33583ccb7897d47d27acb1358886f7cb872eac7e4"},
     {make_text, 180, "ba10d3a02d35a530d90c715559a1d9105e0957c9d2bfa08e0dd6896b4f5fa7a1"},

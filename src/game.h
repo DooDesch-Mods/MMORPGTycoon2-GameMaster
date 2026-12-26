@@ -17,7 +17,7 @@ constexpr uintptr_t brain_tick = 0x399520, brain_event = 0x399330, drop_invalid 
 constexpr uintptr_t new_action = 0x1d9e0, end_action = 0xcfc6a0, append_action = 0xb6b280, start_action = 0x37ce80;
 constexpr uintptr_t allocate = 0xa0d230, release = 0x1270520, allocate_array = 0xa0d280, release_array = 0xa0be40;
 constexpr uintptr_t make_link = 0x3b5550, set_link = 0x3b5040, get_link = 0x3b52e0, set_giver = 0x3e2d70;
-constexpr uintptr_t characters_near = 0x87dcf0, target_of = 0x3a2420, set_threat = 0x896630, is_weak = 0x3a4320, stop_moving = 0x3b8250, leave_party = 0x3eb1e0;
+constexpr uintptr_t characters_near = 0x87dcf0, target_of = 0x3a2420, set_threat = 0x896630, is_weak = 0x3a4320, stop_moving = 0x3b8250, leave_party = 0x3eb1e0, revive = 0x3e9b70;
 constexpr uintptr_t quest_row = 0x3e6570, quest_complete = 0x4e21e0;
 constexpr uintptr_t make_text = 0xa21c10, drop_arguments = 0x11be4a0, drop_string = 0x11c8b80, float_text = 0x3b9030, assign_string = 0x11cb680;
 // end

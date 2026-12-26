@@ -315,6 +315,10 @@ void on_show_label(void* who, bool shown) { games_show_label()(who, shown || (wh
 void on_tick(void* mind, float seconds) {
     if (mind != brain || !toon) return games_tick()(mind, seconds);
     if (at<void*>(toon, game::party) && !at<uint8_t>(toon, game::on_flight) && !at<uint8_t>(toon, game::on_vehicle)) call<void>(game::leave_party, toon);
+    if (order.kind == Order::Attack && at<uint8_t>(toon, game::dead)) {
+        finish(nullptr);
+        later("info", "The Game Master died, the attack is over");
+    }
     if (elsewhere(toon)) return games_tick()(mind, seconds);
     if (std::exchange(order.fresh, false)) {
         drop_actions();
@@ -542,6 +546,11 @@ void keep_online(uint64_t now) {
     if (!saved.online || online() || at<uint8_t>(toon, game::in_queue) || at<uint8_t>(toon, game::logging_out) || now < next_login) return;
     next_login = now + login_interval;
     if (!can_log_in()) return;
+    // A region without a graveyard has no place for the dead: the game logs them out as they are.
+    if (at<int32_t>(toon, game::alive_state) != 0) {
+        call<void>(game::revive, toon);
+        log("info", "The Game Master died in a region without a graveyard and comes back to life");
+    }
     call<void>(game::log_in, subscriber);
     log("info", at<uint8_t>(toon, game::logged_in) ? "The Game Master logged in" : "The Game Master waits in the login queue");
 }
